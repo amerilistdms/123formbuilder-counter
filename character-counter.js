@@ -1,15 +1,25 @@
 (function () {
-  // ===== CONFIGURACIÓN =====
-  // Límite por el texto de la etiqueta del campo (basta con una parte del texto),
-  // o por id / name del campo. Ejemplo: { "Descripción": 250, "Comentarios": 500 }
-  var LIMITS = {};
+  // ===== SETTINGS =====
+  // Limit by field label text (a partial match is enough).
+  var LIMITS = {
+    "Datacard Title": 60,
+    "Description Summary": 650,
+    "How our data is compiled": 550,
+    "Consider the Facts: Fact 1": 100,
+    "Consider the Facts: Fact 2": 100,
+    "Consider the Facts: Fact 3": 100,
+    "Recommended Usage": 450,
+    "Popular Selections": 250,
+    "Source": 100,
+    "Cancellation Charges": 200,
+    "Commission": 150
+  };
 
-  // Si pone un número, se aplica a TODOS los campos de texto largo (textarea)
-  // que no tengan otro límite. Ejemplo: 250. Déjelo en 0 para desactivarlo.
+  // Leave at 0. If set to a number, applies to every textarea without another limit.
   var DEFAULT_TEXTAREA_LIMIT = 0;
 
-  var SUFFIX = " caracteres";
-  // =========================
+  var SUFFIX = " characters";
+  // ====================
 
   function labelText(el) {
     var lab = null;
@@ -27,9 +37,13 @@
     if (LIMITS[el.id]) return LIMITS[el.id];
     if (LIMITS[el.name]) return LIMITS[el.name];
     var lt = labelText(el).toLowerCase();
-    for (var key in LIMITS) {
-      if (lt && lt.indexOf(key.toLowerCase()) !== -1) return LIMITS[key];
+    var best = null;
+    if (lt) {
+      for (var key in LIMITS) {
+        if (lt.indexOf(key.toLowerCase()) !== -1 && (!best || key.length > best.length)) best = key;
+      }
     }
+    if (best) return LIMITS[best];
     if (DEFAULT_TEXTAREA_LIMIT > 0 && el.tagName === "TEXTAREA") return DEFAULT_TEXTAREA_LIMIT;
     return null;
   }
@@ -40,7 +54,7 @@
     var key = el.id || el.name;
     if (key && !logged[key]) {
       logged[key] = 1;
-      console.log("[contador] campo:", { id: el.id, name: el.name, etiqueta: labelText(el), maxlength: el.getAttribute("maxlength") });
+      console.log("[counter] field:", { id: el.id, name: el.name, label: labelText(el), maxlength: el.getAttribute("maxlength") });
     }
     var max = getMax(el);
     if (!max) return;
@@ -60,7 +74,7 @@
   function scan() {
     document.querySelectorAll("textarea, input[type='text']").forEach(attach);
   }
-  console.log("[contador] script cargado");
+  console.log("[counter] script loaded");
   scan();
   new MutationObserver(scan).observe(document.body, { childList: true, subtree: true });
   setInterval(scan, 1500);
