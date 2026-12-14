@@ -1,103 +1,86 @@
-
 (function () {
-  "use strict";
-
-  const FIELD_LIMITS = {
-    "text-00000013": 60,       // Datacard Title
-    "textarea-00000032": 650,  // Description Summary
-    "textarea-00000033": 550,  // How our data is compiled
-    "text-00000037": 100,      // Consider the Facts: Fact 1
-    "text-00000038": 100,      // Consider the Facts: Fact 2
-    "text-0000003a": 100,      // Consider the Facts: Fact 3
-    "textarea-00000066": 450,  // Recommended Usage
-    "textarea-00000040": 250,  // Popular Selections
-    "text-00000043": 100,      // Source
-    "textarea-0000005e": 200,  // Cancellation Charges
-    "text-00000062": 150       // Commission
+  // ===== SETTINGS =====
+  // Limit by field label text (a partial match is enough).
+  var LIMITS = {
+    "Datacard Title": 60,
+    "Description Summary": 650,
+    "How our data is compiled": 550,
+    "Consider the Facts: Fact 1": 100,
+    "Consider the Facts: Fact 2": 100,
+    "Consider the Facts: Fact 3": 100,
+    "Recommended Usage": 450,
+    "Popular Selections": 250,
+    "Source": 100,
+    "Cancellation Charges": 200,
+    "Commission": 150
   };
+  var SUFFIX = " characters";
+  // ====================
 
-  const style = document.createElement("style");
+  var FIELD_SELECTOR = "textarea, input[type='text'], input:not([type])";
 
-  style.textContent = `
-    .character-counter {
-      display: block;
-      width: 100%;
-      box-sizing: border-box;
-      margin-top: 5px;
-      padding-right: 8px;
-      text-align: right;
-      font-family: Arial, sans-serif;
-      font-size: 12px;
-      line-height: 18px;
-      color: #777;
+  function labelText(el) {
+    if (el.id) {
+      var l = document.querySelector('label[for="' + el.id + '"]');
+      if (l && l.textContent.trim()) return l.textContent.trim();
     }
-
-    .character-counter.warning {
-      color: #d97706;
+    var node = el.parentElement;
+    for (var i = 0; i < 6 && node && node !== document.body; i++) {
+      if (node.querySelectorAll(FIELD_SELECTOR).length > 1) break;
+      var lab = node.querySelector("label, legend, [class*='label']");
+      if (lab && lab.textContent.trim()) return lab.textContent.trim();
+      node = node.parentElement;
     }
-
-    .character-counter.limit {
-      color: #dc2626;
-      font-weight: 600;
-    }
-  `;
-
-  document.head.appendChild(style);
-
-  function initializeField(id, max) {
-    const field = document.getElementById(id);
-
-    if (!field || field.dataset.counterInitialized === "true") {
-      return;
-    }
-
-    field.setAttribute("maxlength", max);
-    field.maxLength = max;
-
-    const counter = document.createElement("div");
-    counter.className = "character-counter";
-
-    field.insertAdjacentElement("afterend", counter);
-
-    field.dataset.counterInitialized = "true";
-
-    function updateCounter() {
-      const count = field.value.length;
-
-      counter.textContent = `${count} / ${max}`;
-
-      counter.classList.toggle(
-        "warning",
-        count >= max * 0.8 && count < max
-      );
-
-      counter.classList.toggle(
-        "limit",
-        count >= max
-      );
-    }
-
-    field.addEventListener("input", updateCounter);
-    field.addEventListener("change", updateCounter);
-
-    updateCounter();
+    return (el.getAttribute("aria-label") || el.getAttribute("placeholder") || el.getAttribute("title") || "").trim();
   }
 
-  function initializeCounters() {
-    Object.entries(FIELD_LIMITS).forEach(([id, max]) => {
-      initializeField(id, max);
+  function getMax(el, label) {
+    var m = parseInt(el.getAttribute("maxlength"), 10);
+    if (m > 0) return m;
+    if (LIMITS[el.id]) return LIMITS[el.id];
+    if (LIMITS[el.name]) return LIMITS[el.name];
+    var lt = label.toLowerCase();
+    var best = null;
+    if (lt) {
+      for (var key in LIMITS) {
+        if (lt.indexOf(key.toLowerCase()) !== -1 && (!best || key.length > best.length)) best = key;
+      }
+    }
+    return best ? LIMITS[best] : null;
+  }
+
+  function attach(el) {
+    if (el.dataset.ccDone) return;
+    var label = labelText(el);
+    var max = getMax(el, label);
+    console.log("[counter] field:", { id: el.id, name: el.name, label: label, limit: max });
+    if (!max) return;
+    el.dataset.ccDone = "1";
+
+    // Hard block: browser stops typing and pasting beyond the limit
+    el.setAttribute("maxlength", max);
+
+    var c = document.createElement("div");
+    c.style.cssText = "font-size:12px;margin-top:4px;text-align:right;";
+    el.insertAdjacentElement("afterend", c);
+
+    function update() {
+      if (el.value.length > max) el.value = el.value.slice(0, max);
+      var n = el.value.length;
+      c.textContent = n + " / " + max + SUFFIX;
+      c.style.color = n >= max ? "#c62828" : n >= max * 0.9 ? "#c76a00" : "#666";
+    }
+    ["input", "keyup", "change", "paste"].forEach(function (e) {
+      el.addEventListener(e, function () { setTimeout(update, 0); });
     });
+    update();
   }
 
-  initializeCounters();
-
-  const observer = new MutationObserver(initializeCounters);
-
-  observer.observe(document.documentElement, {
-    childList: true,
-    subtree: true
-  });
-
-  console.info("[AmeriList] Character counters initialized.");
-
+  function scan() {
+    document.querySelectorAll(FIELD_SELECTOR).forEach(attach);
+  }
+  console.log("[counter] script loaded");
+  scan();
+  new MutationObserver(scan).observe(document.body, { childList: true, subtree: true });
+  setInterval(scan, 1500);
 })();
