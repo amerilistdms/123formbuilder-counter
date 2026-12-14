@@ -1,60 +1,71 @@
-/* Live character + word counter for the AmeriList Datacard Form (123FormBuilder) */
+
 (function () {
-  var LIMITS = {
-    'text-00000013': 60,      // Datacard Title
-    'textarea-00000032': 650, // Description Summary
-    'textarea-00000033': 550, // How our data is compiled
-    'text-00000037': 100,     // Fact 1
-    'text-00000038': 100,     // Fact 2
-    'text-0000003a': 100,     // Fact 3
-    'textarea-00000066': 450, // Recommended Usage
-    'textarea-00000040': 250, // Popular Selections
-    'text-00000043': 100,     // Source
-    'textarea-0000005e': 200, // Cancellation Charges
-    'text-00000062': 150      // Commission
-  };
+  "use strict";
 
-  function words(t) {
-    t = t.trim();
-    return t ? t.split(/\s+/).length : 0;
-  }
+  const SELECTOR = '[data-role="i123-input"][data-counter="1"]';
 
-  function attach(id, max) {
-    var el = document.getElementById(id);
-    if (!el || el.getAttribute('data-counter')) return;
-    el.setAttribute('data-counter', '1');
-
-    var box = document.createElement('div');
-    box.style.cssText = 'font:12px Arial,sans-serif;color:#6b7280;text-align:right;margin-top:4px;';
-    // place the counter below the field's bordered wrapper, not inside it
-    var anchor = el;
-    while (anchor.parentElement && anchor.parentElement.offsetHeight <= el.offsetHeight + 6) {
-      anchor = anchor.parentElement;
+  const style = document.createElement("style");
+  style.textContent = `
+    .character-counter {
+      display: block;
+      width: 100%;
+      text-align: right;
+      font-size: 12px;
+      color: #777;
+      margin-top: 4px;
+      line-height: 1.4;
     }
-    anchor.parentNode.insertBefore(box, anchor.nextSibling);
+
+    .character-counter.warning {
+      color: #d97706;
+    }
+
+    .character-counter.limit {
+      color: #dc2626;
+      font-weight: 600;
+    }
+  `;
+  document.head.appendChild(style);
+
+  function addCounter(field) {
+    if (field.dataset.counterInitialized === "true") return;
+
+    const wrapper = field.closest('[data-role="input-container"]')
+      || field.parentElement;
+
+    if (!wrapper) return;
+
+    const counter = document.createElement("div");
+    counter.className = "character-counter";
+
+    wrapper.appendChild(counter);
+    field.dataset.counterInitialized = "true";
 
     function update() {
-      var n = el.value.length;
-      box.textContent = words(el.value) + ' words · ' + n + ' / ' + max + ' characters';
-      box.style.color = n > max ? '#dc2626' : (n > max * 0.9 ? '#d97706' : '#6b7280');
+      const count = field.value.length;
+
+      counter.textContent = `${count} characters`;
+
+      counter.classList.toggle("warning", count >= 160);
+      counter.classList.toggle("limit", count >= 200);
     }
-    el.addEventListener('input', update);
-    el.addEventListener('keyup', update);
-    el.addEventListener('change', update);
+
+    field.addEventListener("input", update);
+    field.addEventListener("change", update);
+
     update();
   }
 
-  function run() {
-    for (var id in LIMITS) attach(id, LIMITS[id]);
+  function scan() {
+    document.querySelectorAll(SELECTOR).forEach(addCounter);
   }
 
-  run();
-  var tries = 0;
-  var timer = setInterval(function () {
-    run();
-    if (++tries > 40) clearInterval(timer);
-  }, 250);
-  if (window.MutationObserver) {
-    new MutationObserver(run).observe(document.documentElement, { childList: true, subtree: true });
-  }
+  scan();
+
+  const observer = new MutationObserver(scan);
+
+  observer.observe(document.body, {
+    childList: true,
+    subtree: true
+  });
 })();
