@@ -32,7 +32,6 @@
 
   var FIELD_SELECTOR = "textarea, input[type='text'], input:not([type])";
   var RED = "#c62828";
-  var WARN = "#c76a00";
   var NORMAL = "#666";
 
   function labelText(el) {
@@ -101,7 +100,7 @@
     var n = el.value.length;
     var text = n + " / " + max + SUFFIX;
     if (c.textContent !== text) c.textContent = text;
-    var color = n >= max ? RED : n >= max * 0.9 ? WARN : NORMAL;
+    var color = n >= max ? RED : NORMAL;
     if (c.style.color !== color) c.style.color = color;
   }
 
