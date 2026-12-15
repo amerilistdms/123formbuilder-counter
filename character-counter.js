@@ -3,7 +3,7 @@
   // Limit by field label text (a partial match is enough) and by field id.
   var LIMITS = {
     "Datacard Title": 60,
-    "Subtitle": 120,
+    "Subtitle": 160,
     "Description Summary": 650,
     "How our data is compiled": 550,
     "Consider the Facts: Fact 1": 100,
@@ -15,7 +15,7 @@
     "Cancellation Charges": 200,
     "Commission": 150,
     "text-00000013": 60,
-    "text-00000067": 120,
+    "text-00000067": 160,
     "textarea-00000032": 650,
     "textarea-00000033": 550,
     "text-00000037": 100,
